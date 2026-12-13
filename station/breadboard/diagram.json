@@ -1,0 +1,664 @@
+{
+  "version": 1,
+  "author": "wirelab",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "type": "wokwi-breadboard-half",
+      "id": "bbL",
+      "top": 100,
+      "left": 0,
+      "attrs": {},
+      "rotate": 90
+    },
+    {
+      "type": "wokwi-breadboard-half",
+      "id": "bbR",
+      "top": 100,
+      "left": 144.49,
+      "attrs": {},
+      "rotate": 90
+    },
+    {
+      "type": "board-esp32-devkit-v1",
+      "id": "esp",
+      "top": 168.8,
+      "left": 170.4,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-hc-sr04",
+      "id": "sonar",
+      "top": 148.32,
+      "left": 306,
+      "attrs": {
+        "distance": "100"
+      },
+      "rotate": 90
+    },
+    {
+      "type": "chip-dht11",
+      "id": "dht1",
+      "top": 208.62,
+      "left": 424.5,
+      "attrs": {
+        "temperature": "28",
+        "humidity": "60"
+      },
+      "rotate": 90
+    },
+    {
+      "type": "wokwi-photoresistor-sensor",
+      "id": "mh",
+      "top": -24,
+      "left": -178,
+      "attrs": {},
+      "rotate": 90
+    },
+    {
+      "type": "chip-mq135",
+      "id": "mq135",
+      "top": 119,
+      "left": -60.4,
+      "attrs": {},
+      "rotate": 180
+    },
+    {
+      "type": "wokwi-arduino-uno",
+      "id": "uno",
+      "top": 400,
+      "left": -470,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-lcd1602",
+      "id": "lcd2",
+      "top": 650,
+      "left": -470,
+      "attrs": {
+        "pins": "i2c"
+      }
+    },
+    {
+      "type": "chip-dc-fan",
+      "id": "fan",
+      "top": 182,
+      "left": -445,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-lcd1602",
+      "id": "lcd1",
+      "top": 300,
+      "left": 440,
+      "attrs": {
+        "pins": "i2c"
+      }
+    },
+    {
+      "type": "wokwi-servo",
+      "id": "vent",
+      "top": 470,
+      "left": 440,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-text",
+      "id": "label_left",
+      "top": -22,
+      "left": 20,
+      "attrs": {
+        "text": "+ rail = Arduino 5V",
+        "color": "#c62828"
+      }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "label_right",
+      "top": -45,
+      "left": 250,
+      "attrs": {
+        "text": "+ rail = ESP32 5V",
+        "color": "#c62828"
+      }
+    }
+  ],
+  "connections": [
+    [
+      "esp:TX0",
+      "$serialMonitor:RX",
+      "",
+      []
+    ],
+    [
+      "esp:RX0",
+      "$serialMonitor:TX",
+      "",
+      []
+    ],
+    [
+      "esp:EN",
+      "bbL:15t.d",
+      "",
+      []
+    ],
+    [
+      "esp:VN",
+      "bbL:16t.d",
+      "",
+      []
+    ],
+    [
+      "esp:VP",
+      "bbL:17t.d",
+      "",
+      []
+    ],
+    [
+      "esp:D34",
+      "bbL:18t.d",
+      "",
+      []
+    ],
+    [
+      "esp:D35",
+      "bbL:19t.d",
+      "",
+      []
+    ],
+    [
+      "esp:D32",
+      "bbL:20t.d",
+      "",
+      []
+    ],
+    [
+      "esp:D33",
+      "bbL:21t.d",
+      "",
+      []
+    ],
+    [
+      "esp:D25",
+      "bbL:22t.d",
+      "",
+      []
+    ],
+    [
+      "esp:D26",
+      "bbL:23t.d",
+      "",
+      []
+    ],
+    [
+      "esp:D27",
+      "bbL:24t.d",
+      "",
+      []
+    ],
+    [
+      "esp:D14",
+      "bbL:25t.d",
+      "",
+      []
+    ],
+    [
+      "esp:D12",
+      "bbL:26t.d",
+      "",
+      []
+    ],
+    [
+      "esp:D13",
+      "bbL:27t.d",
+      "",
+      []
+    ],
+    [
+      "esp:GND.2",
+      "bbL:28t.d",
+      "",
+      []
+    ],
+    [
+      "esp:VIN",
+      "bbL:29t.d",
+      "",
+      []
+    ],
+    [
+      "esp:3V3",
+      "bbR:29b.g",
+      "",
+      []
+    ],
+    [
+      "esp:GND.1",
+      "bbR:28b.g",
+      "",
+      []
+    ],
+    [
+      "esp:D15",
+      "bbR:27b.g",
+      "",
+      []
+    ],
+    [
+      "esp:D2",
+      "bbR:26b.g",
+      "",
+      []
+    ],
+    [
+      "esp:D4",
+      "bbR:25b.g",
+      "",
+      []
+    ],
+    [
+      "esp:RX2",
+      "bbR:24b.g",
+      "",
+      []
+    ],
+    [
+      "esp:TX2",
+      "bbR:23b.g",
+      "",
+      []
+    ],
+    [
+      "esp:D5",
+      "bbR:22b.g",
+      "",
+      []
+    ],
+    [
+      "esp:D18",
+      "bbR:21b.g",
+      "",
+      []
+    ],
+    [
+      "esp:D19",
+      "bbR:20b.g",
+      "",
+      []
+    ],
+    [
+      "esp:D21",
+      "bbR:19b.g",
+      "",
+      []
+    ],
+    [
+      "esp:RX0",
+      "bbR:18b.g",
+      "",
+      []
+    ],
+    [
+      "esp:TX0",
+      "bbR:17b.g",
+      "",
+      []
+    ],
+    [
+      "esp:D22",
+      "bbR:16b.g",
+      "",
+      []
+    ],
+    [
+      "esp:D23",
+      "bbR:15b.g",
+      "",
+      []
+    ],
+    [
+      "bbL:29t.e",
+      "bbR:tp.25",
+      "red",
+      [
+        "v59.88",
+        "h229.69"
+      ]
+    ],
+    [
+      "bbL:28t.e",
+      "bbL:bn.23",
+      "black",
+      []
+    ],
+    [
+      "bbR:28b.f",
+      "bbR:tn.25",
+      "black",
+      [
+        "h14.71",
+        "v24.96"
+      ]
+    ],
+    [
+      "uno:5V",
+      "bbL:bp.25",
+      "red",
+      [
+        "v32.5",
+        "h150",
+        "v-274",
+        "h229.6"
+      ]
+    ],
+    [
+      "uno:GND.2",
+      "bbL:bn.25",
+      "black",
+      [
+        "v24.5",
+        "h134.5",
+        "v-260",
+        "h245.2"
+      ]
+    ],
+    [
+      "sonar:VCC",
+      "bbR:tp.6",
+      "red",
+      [
+        "h-34.71"
+      ]
+    ],
+    [
+      "sonar:TRIG",
+      "bbR:16b.f",
+      "yellow",
+      [
+        "h-118",
+        "v72.2"
+      ]
+    ],
+    [
+      "sonar:ECHO",
+      "bbR:19b.f",
+      "purple",
+      [
+        "h-113",
+        "v91"
+      ]
+    ],
+    [
+      "sonar:GND",
+      "bbR:tn.9",
+      "black",
+      [
+        "h-44.31"
+      ]
+    ],
+    [
+      "dht1:VCC",
+      "bbR:29b.f",
+      "orange",
+      [
+        "h-122",
+        "v81.6"
+      ]
+    ],
+    [
+      "dht1:DATA",
+      "bbR:25b.f",
+      "green",
+      [
+        "h-109",
+        "v33.6"
+      ]
+    ],
+    [
+      "dht1:GND",
+      "bbR:tn.19",
+      "black",
+      [
+        "h-44.31"
+      ]
+    ],
+    [
+      "bbL:22t.e",
+      "lcd1:SDA",
+      "green",
+      [
+        "h-5.6",
+        "v137.08",
+        "h250",
+        "v-44"
+      ]
+    ],
+    [
+      "bbL:21t.e",
+      "lcd1:SCL",
+      "blue",
+      [
+        "h-10.6",
+        "v151.68",
+        "h260",
+        "v-39.5"
+      ]
+    ],
+    [
+      "bbL:20t.e",
+      "vent:PWM",
+      "orange",
+      [
+        "h-15.6",
+        "v166.28",
+        "h242",
+        "v134"
+      ]
+    ],
+    [
+      "bbR:tn.21",
+      "lcd1:GND",
+      "black",
+      [
+        "v-4.8",
+        "h57.31",
+        "v40.48"
+      ]
+    ],
+    [
+      "bbR:tp.22",
+      "lcd1:VCC",
+      "red",
+      [
+        "h42.71",
+        "v35.58"
+      ]
+    ],
+    [
+      "bbR:tn.23",
+      "vent:GND",
+      "black",
+      [
+        "v-4.8",
+        "h37.31",
+        "v209.28"
+      ]
+    ],
+    [
+      "bbR:tp.24",
+      "vent:V+",
+      "red",
+      [
+        "h22.71",
+        "v204.38"
+      ]
+    ],
+    [
+      "bbL:23t.e",
+      "uno:0",
+      "white",
+      [
+        "v4.8",
+        "h-315.6",
+        "v119.68"
+      ]
+    ],
+    [
+      "bbL:24t.e",
+      "uno:1",
+      "yellow",
+      [
+        "v4.8",
+        "h-305.6",
+        "v102.08"
+      ]
+    ],
+    [
+      "mq135:VCC",
+      "bbL:bp.5",
+      "red",
+      [
+        "v-15.68"
+      ]
+    ],
+    [
+      "mq135:GND",
+      "bbL:bn.4",
+      "black",
+      [
+        "v-30.08",
+        "h78.8"
+      ]
+    ],
+    [
+      "mq135:DO",
+      "uno:2",
+      "violet",
+      [
+        "v-25",
+        "h-265",
+        "v314"
+      ]
+    ],
+    [
+      "mq135:AO",
+      "uno:A0",
+      "orange",
+      [
+        "v-15",
+        "h-161.2",
+        "v535"
+      ]
+    ],
+    [
+      "mh:VCC",
+      "bbL:bp.1",
+      "red",
+      [
+        "v35.92"
+      ]
+    ],
+    [
+      "mh:GND",
+      "bbL:bn.2",
+      "black",
+      [
+        "v40.72",
+        "h99.2"
+      ]
+    ],
+    [
+      "mh:DO",
+      "uno:11",
+      "violet",
+      [
+        "v25",
+        "h-296.2"
+      ]
+    ],
+    [
+      "mh:AO",
+      "uno:A3",
+      "red",
+      [
+        "v15",
+        "h-480.5",
+        "v587"
+      ]
+    ],
+    [
+      "lcd2:VCC",
+      "bbL:bp.21",
+      "red",
+      [
+        "h-24",
+        "v-395.18",
+        "h559.6"
+      ]
+    ],
+    [
+      "lcd2:GND",
+      "uno:GND.3",
+      "black",
+      [
+        "h-16",
+        "v-74"
+      ]
+    ],
+    [
+      "lcd2:SDA",
+      "uno:A4",
+      "green",
+      [
+        "h-30",
+        "v-53"
+      ]
+    ],
+    [
+      "lcd2:SCL",
+      "uno:A5",
+      "blue",
+      [
+        "h-36",
+        "v-54.5"
+      ]
+    ],
+    [
+      "fan:+",
+      "bbL:27b.j",
+      "red",
+      [
+        "v6",
+        "h438.8",
+        "v-66.08"
+      ]
+    ],
+    [
+      "bbL:27b.i",
+      "uno:13",
+      "red",
+      [
+        "v62.08",
+        "h-453"
+      ]
+    ],
+    [
+      "bbL:27b.h",
+      "uno:12",
+      "red",
+      [
+        "v58.08",
+        "h-453.1"
+      ]
+    ],
+    [
+      "fan:-",
+      "uno:GND.1",
+      "black",
+      [
+        "v8"
+      ]
+    ]
+  ],
+  "dependencies": {}
+}

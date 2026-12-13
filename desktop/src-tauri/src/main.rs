@@ -18,7 +18,7 @@ const BROKER: &str = "broker.emqx.io";
 const PORT: u16 = 1883;
 /// Only StudySphere's topics: on a public broker "+/+/+" would also bring in everyone else's.
 const TOPICS: &str = "studysphere/+/+";
-/// The station sketch ("alatnya cu/", DEVICE_ID "station01") answers any command with its state,
+/// The station sketch (station/, DEVICE_ID "station01") answers any command with its state,
 /// which the page needs to know it is a station. broker.emqx.io keeps no retained messages, so ask
 /// for it; an empty command changes nothing.
 const STATION_CMD: &str = "studysphere/station01/cmd";
@@ -57,7 +57,7 @@ fn connect(app: AppHandle) -> Client {
             match event {
                 Ok(Event::Incoming(Packet::ConnAck(_))) => {
                     // Topics are TOPIC_ROOT/DEVICE_ID/<kind>: telemetry from firmware/, state and
-                    // resp from the station sketch in "alatnya cu/". The page picks what it reads.
+                    // resp from the station sketch in station/. The page picks what it reads.
                     let _ = subscriber.try_subscribe(TOPICS, QoS::AtMostOnce);
                     let _ = subscriber.try_publish(STATION_CMD, QoS::AtMostOnce, false, "{}");
                     set_connected(true);

@@ -2,6 +2,8 @@
 
 Node IoT berbasis ESP32 untuk ruang belajar pintar. Node membaca suhu, kelembapan, cahaya, kualitas udara dan kehadiran orang, menyalakan lampu belajar secara otomatis, menampilkan status di LCD, dan berkomunikasi dengan aplikasi desktop lewat **MQTT**. Aplikasi desktop (Tauri, Windows dan Linux) ada di `desktop/`. Node dan aplikasi desktop bertemu di broker publik EMQX (`broker.emqx.io`), jadi keduanya butuh internet tapi tidak perlu saling tahu IP. LLM lokal dikerjakan terpisah dan memakai kontrak MQTT di bawah.
 
+> **Alat yang dipakai sekarang ada di `station/`** (ESP32 + UNO, `DEVICE_ID` `station01`), dengan panduan rakit ulang di dua breadboard di `station/breadboard/`. Node tunggal `room-01` dengan PCB yang dijelaskan di bawah (`firmware/`, `hardware/`) adalah desain sebelumnya. Lihat [Struktur folder](#struktur-folder).
+
 ## Komponen dan wiring
 
 | Komponen | Pin modul | ESP32 | Daya |
@@ -142,7 +144,7 @@ Aplikasi di `desktop/` adalah *island*: pulau hitam kecil yang menggantung di te
 | Shortcut keyboard, tombol mic, atau ketik di kolom obrolan | Ngobrol dengan burung hantu: tanya keadaan ruangan atau minta ia mengubah sesuatu (lihat di bawah) |
 | Udara pengap atau ruangan terlalu panas | Burung hantu langsung bicara memberi tahu, lalu mengingatkan lagi tiap 10 menit selama keadaannya belum membaik |
 
-Saat dibuka, aplikasi tersambung ke `broker.emqx.io` dan mendengarkan `studysphere/+/+`. Aplikasi mengikuti `DEVICE_ID` apa pun yang mengirim telemetry, dan mengirim command kosong `{}` ke `studysphere/station01/cmd` supaya stasiun (`alatnya cu/`) mengirim state-nya.
+Saat dibuka, aplikasi tersambung ke `broker.emqx.io` dan mendengarkan `studysphere/+/+`. Aplikasi mengikuti `DEVICE_ID` apa pun yang mengirim telemetry, dan mengirim command kosong `{}` ke `studysphere/station01/cmd` supaya stasiun (`station/`) mengirim state-nya.
 
 ### Ngobrol dengan burung hantu
 
@@ -161,7 +163,7 @@ hl.bind("SUPER + H", hl.dsp.exec_cmd("studysphere --talk")) -- StudySphere: talk
 
 Saat development (`npm run tauri dev`), ganti `studysphere` dengan path lengkap `desktop/src-tauri/target/debug/studysphere`. Aplikasi hanya jalan satu instance: membukanya lagi tidak membuat island kedua.
 
-Burung hantu juga bicara sendiri kalau ruangan sudah parah: udara pengap (CO2 di atas 1000 ppm, atau MQ-135 stasiun `poor`/alarm) atau suhu 32 °C ke atas (`HOT_C`). Ia memberi tahu apa yang harus dilakukan, dalam Bahasa Indonesia (atau bahasa yang terakhir kamu pakai dengannya), dan mengulang tiap 10 menit (`REMIND_MS`) selama keadaannya belum membaik. Burung hantu menjawab lewat suara dan balon kata, dalam bahasa yang kamu pakai, dan bisa menjalankan perintah ke node: lampu (auto, on, off) dan LCD untuk `firmware/`, atau kipas, ventilasi dan LCD untuk stasiun di `alatnya cu/`. Perintah dari LLM hanya diteruskan kalau nilainya sama dengan yang bisa dikirim tombol.
+Burung hantu juga bicara sendiri kalau ruangan sudah parah: udara pengap (CO2 di atas 1000 ppm, atau MQ-135 stasiun `poor`/alarm) atau suhu 32 °C ke atas (`HOT_C`). Ia memberi tahu apa yang harus dilakukan, dalam Bahasa Indonesia (atau bahasa yang terakhir kamu pakai dengannya), dan mengulang tiap 10 menit (`REMIND_MS`) selama keadaannya belum membaik. Burung hantu menjawab lewat suara dan balon kata, dalam bahasa yang kamu pakai, dan bisa menjalankan perintah ke node: lampu (auto, on, off) dan LCD untuk `firmware/`, atau kipas, ventilasi dan LCD untuk stasiun di `station/`. Perintah dari LLM hanya diteruskan kalau nilainya sama dengan yang bisa dikirim tombol.
 
 | Bagian | Sekarang (sementara) | Diatur lewat |
 |---|---|---|
@@ -217,14 +219,25 @@ arduino-cli compile --fqbn esp32:esp32:esp32 --output-dir firmware/build firmwar
 wokwi-cli --scenario test.scenario.yaml --timeout 60000 .
 ```
 
-### Stasiun ESP32 + UNO (`alatnya cu/`) di WireLab
+### Stasiun ESP32 + UNO (`station/`)
 
-`alatnya cu/` juga proyek WireLab sendiri: buka folder itu di WireLab (**Open…**), lalu tekan **Run**. Rangkaiannya (`alatnya cu/diagram.json`) sama dengan alat fisiknya. ESP32 memakai DHT11, HC-SR04, servo SG90 dan LCD; UNO memakai MQ-135, modul LDR, LCD dan kipas di D13+D12; keduanya tersambung lewat UART D1→GPIO27 dan GPIO26→D0. Kedua sketch dijalankan apa adanya, tanpa diubah.
+`station/` adalah alat yang dipakai sekarang, sekaligus proyek WireLab sendiri: buka folder itu di WireLab (**Open…**), lalu tekan **Run**. Rangkaiannya (`station/diagram.json`) sama dengan alat fisiknya. ESP32 memakai DHT11, HC-SR04, servo SG90 dan LCD; UNO memakai MQ-135, modul LDR, LCD dan kipas di D13+D12; keduanya tersambung lewat UART D1→GPIO27 dan GPIO26→D0. Kedua sketch dijalankan apa adanya, tanpa diubah.
 
-- `wirelab.json` menentukan sketch untuk tiap board (`"boards"`); sketch ESP32 tersambung ke `broker.emqx.io` lewat internet PC.
+- `wirelab.json` menentukan sketch untuk tiap board (`"boards"`): `studysphere_esp32/` untuk ESP32 dan `studysphere_arduino/` untuk UNO. Sketch ESP32 tersambung ke `broker.emqx.io` lewat internet PC.
+- `station/breadboard/` adalah rangkaian yang sama di dua breadboard, dengan panduan kabel di `station/breadboard/WIRING.md`. Proyek WireLab ini memakai kedua sketch yang sama.
 - Saat simulasi berjalan, klik part untuk mengatur jarak HC-SR04, cahaya, MQ-135, serta suhu dan kelembapan. Kipas berputar saat menyala, servo ikut bergerak, dan kedua LCD tampil.
 - Simulasi memakai `DEVICE_ID` yang sama dengan alat fisik (`station01`). Matikan alat fisiknya dulu supaya perintah dari desktop tidak sampai ke dua-duanya.
 - MQ-135 tetap butuh pemanasan 2 menit (`MQ_WARMUP_MS` di sketch UNO), sama seperti di alat fisik.
+
+Upload ke alat fisik. ESP32 dan UNO sama-sama memakai chip USB CH340, jadi cek port masing-masing dulu dengan `arduino-cli board list` (esptool hanya mendapat jawaban dari ESP32):
+
+```sh
+arduino-cli lib install PubSubClient ArduinoJson "DHT sensor library" "Adafruit Unified Sensor" "LiquidCrystal I2C" ESP32Servo
+arduino-cli compile -u -p /dev/ttyUSB1 --fqbn esp32:esp32:esp32 station/studysphere_esp32
+arduino-cli compile -u -p /dev/ttyUSB0 --fqbn arduino:avr:uno station/studysphere_arduino
+```
+
+D0 UNO tersambung ke TX ESP32, jadi upload ke UNO gagal selama ESP32 berjalan: cabut kabel D0, atau tahan tombol EN di ESP32 selama upload (ESP32 tertahan reset dan TX-nya dilepas).
 
 ### Di ESP32 asli
 
@@ -260,12 +273,22 @@ mosquitto_pub -h broker.emqx.io -t studysphere/room-01/command -m '{"lcd":"Waktu
 
 ## Struktur folder
 
+Yang dipakai sekarang:
+
+```text
+station/                        alat fisik: ESP32 + UNO (station01), proyek WireLab
+station/studysphere_esp32/      sketch ESP32: WiFi/MQTT, DHT11, HC-SR04, servo, LCD
+station/studysphere_arduino/    sketch UNO: MQ-135, modul LDR, LCD, kipas
+station/breadboard/             rangkaian yang sama di dua breadboard, panduan di WIRING.md
+desktop/                        aplikasi desktop (Tauri)
+desktop/screenshots/            screenshot UI desktop
+```
+
+Desain sebelumnya, node tunggal `room-01` dengan PCB:
+
 ```text
 firmware/firmware.ino   program ESP32
 firmware/config.h       WiFi, broker MQTT, topik
-desktop/                aplikasi desktop (Tauri)
-desktop/screenshots/    screenshot UI desktop
-alatnya cu/             stasiun ESP32 + UNO, dengan proyek WireLab-nya
 hardware/               skematik, PCB dan library KiCad 10
 hardware/fab/           PDF skematik, BOM, Gerber, render PCB
 diagram.json            rangkaian (WireLab / Wokwi)

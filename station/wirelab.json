@@ -1,0 +1,7 @@
+{
+  "boards": {
+    "esp": "studysphere_esp32/studysphere_esp32.ino",
+    "uno": "studysphere_arduino/studysphere_arduino.ino"
+  },
+  "engine": "local"
+}

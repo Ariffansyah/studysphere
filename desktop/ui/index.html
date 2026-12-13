@@ -609,7 +609,7 @@
     send({ fan: want }).catch(() => {});
   }
 
-  // firmware/ sends telemetry on its own. The station sketch ("alatnya cu/") publishes its state
+  // firmware/ sends telemetry on its own. The station sketch (station/) publishes its state
   // (the app asks for it) and answers requests on resp (stream when streaming is on), so it gets asked.
   function onMessage(topic, json) {
     const kind = topic.slice(topic.lastIndexOf('/') + 1);

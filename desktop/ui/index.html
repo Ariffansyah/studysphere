@@ -285,7 +285,7 @@
             <span class="label">Vent</span>
             <!-- Servo angles for the vent; match them to how the flap is mounted. -->
             <span class="modes" role="group" aria-label="Vent">
-              <button data-vent="180" aria-pressed="false" title="Servo to 180°">Open</button>
+              <button data-vent="90" aria-pressed="false" title="Servo to 90°">Open</button>
               <button data-vent="0" aria-pressed="false" title="Servo to 0°">Closed</button>
             </span>
           </span>
@@ -733,7 +733,7 @@
     const age = Math.round((Date.now() - lastSeen) / 1000);
     const late = online() ? '' : ` The node has gone quiet: these are out of date and commands won't reach it.`;
     const extra = station ? {
-      fan: fan == null ? 'unknown' : fan ? 'on' : 'off', fan_mode: fanMode, vent: vent == null ? 'unknown' : vent > 90 ? 'open' : 'closed',
+      fan: fan == null ? 'unknown' : fan ? 'on' : 'off', fan_mode: fanMode, vent: vent == null ? 'unknown' : vent > 0 ? 'open' : 'closed',
     } : {};
     const legend = station
       ? '\nbright: the light sensor says bright (false = dark). air: the MQ-135 air level. here: someone is in front of the desk right now. occupancy: a study session is running. session_duration: seconds. missing: what the station could not read and why.'
@@ -779,7 +779,7 @@ ${roomFacts()}`;
     const modes = ['auto', 'on', 'off'];
     if (!station && modes.includes(c.lamp)) setLamp(c.lamp).catch(() => {});
     if (station && modes.includes(c.fan)) setFan(c.fan);
-    if (station && (c.vent === 'open' || c.vent === 'closed')) setVent(c.vent === 'open' ? 180 : 0).catch(() => {});
+    if (station && (c.vent === 'open' || c.vent === 'closed')) setVent(c.vent === 'open' ? 90 : 0).catch(() => {});
     if (typeof c.lcd === 'string' && c.lcd.trim()) sendLcd(c.lcd.trim().slice(0, 32)).catch(() => {});
   }
 

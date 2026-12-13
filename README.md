@@ -2,7 +2,14 @@
 
 Node IoT berbasis ESP32 untuk ruang belajar pintar. Node membaca suhu, kelembapan, cahaya, kualitas udara dan kehadiran orang, menyalakan lampu belajar secara otomatis, menampilkan status di LCD, dan berkomunikasi dengan aplikasi desktop lewat **MQTT**. Aplikasi desktop (Tauri, Windows dan Linux) ada di `desktop/`. Node dan aplikasi desktop bertemu di broker publik EMQX (`broker.emqx.io`), jadi keduanya butuh internet tapi tidak perlu saling tahu IP. LLM lokal dikerjakan terpisah dan memakai kontrak MQTT di bawah.
 
-> **Alat yang dipakai sekarang ada di `station/`** (ESP32 + UNO, `DEVICE_ID` `station01`), dengan panduan rakit ulang di dua breadboard di `station/breadboard/`. Node tunggal `room-01` dengan PCB yang dijelaskan di bawah (`firmware/`, `hardware/`) adalah desain sebelumnya. Lihat [Struktur folder](#struktur-folder).
+## Yang dipakai sekarang
+
+| Folder | Dipakai? | Isinya |
+|---|---|---|
+| `station/` | **Ya** | Alat fisik: ESP32 + Arduino UNO (`DEVICE_ID` `station01`). Upload `station/studysphere_esp32/` ke ESP32 dan `station/studysphere_arduino/` ke UNO. Lihat [Stasiun ESP32 + UNO](#stasiun-esp32--uno-station). |
+| `station/breadboard/` | **Ya** | Panduan merakit ulang alat yang sama di dua breadboard: `station/breadboard/WIRING.md`. |
+| `desktop/` | **Ya** | Aplikasi desktop (Tauri) yang memantau dan mengendalikan stasiun lewat broker EMQX `broker.emqx.io`. |
+| `firmware/`, `hardware/`, `chips/`, `diagram.json`, `wokwi.toml`, `test.scenario.yaml`, `libraries.txt` | Tidak | Desain sebelumnya: node tunggal `room-01` dengan PCB. Bagian [Komponen dan wiring](#komponen-dan-wiring) sampai [Di ESP32 asli](#di-esp32-asli) membahas desain ini. |
 
 ## Komponen dan wiring
 

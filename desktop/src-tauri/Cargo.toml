@@ -9,9 +9,7 @@ tauri-build = { version = "2", features = [] }
 [dependencies]
 tauri = { version = "2", features = [] }
 serde_json = "1"
-rumqttd = { version = "0.20", default-features = false }
 rumqttc = { version = "0.25", default-features = false }
-if-addrs = "0.15"
 tauri-plugin-single-instance = "2"
 tauri-plugin-global-shortcut = "2"
 

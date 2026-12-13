@@ -1,23 +1,27 @@
 // StudySphere desktop: an island at the top centre of the screen, with an owl that keeps an eye
 // on the study room, shows the node's telemetry and sends it lamp and LCD commands.
-// The app is its own MQTT broker on port 1883 of this laptop, so nothing else needs installing:
-// the node connects to 127.0.0.1 in WireLab's local simulator, or to this laptop's WiFi IP from a
-// real ESP32. If another broker (Mosquitto) already has the port, the app uses that one instead.
+// The app and the node meet on EMQX's public broker, so neither needs the other's IP address:
+// both only need internet, from a real ESP32 or WireLab's local simulator alike.
 // The owl talks through an OpenAI-compatible LLM (Groq for now, Ollama later) and Groq's Whisper
 // and TTS; the page calls them itself, this side only hands it the settings from the environment.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use rumqttc::{Client, Event, MqttOptions, Packet, QoS};
 use serde_json::{json, Value};
-use std::collections::HashMap;
-use std::net::{Ipv4Addr, TcpListener};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread;
 use std::time::Duration;
 use tauri::webview::{PermissionKind, PermissionResponse};
 use tauri::{AppHandle, Emitter, LogicalSize, Manager, PhysicalPosition, State, WebviewWindow};
 
+const BROKER: &str = "broker.emqx.io";
 const PORT: u16 = 1883;
+/// Only StudySphere's topics: on a public broker "+/+/+" would also bring in everyone else's.
+const TOPICS: &str = "studysphere/+/+";
+/// The station sketch ("alatnya cu/", DEVICE_ID "station01") answers any command with its state,
+/// which the page needs to know it is a station. broker.emqx.io keeps no retained messages, so ask
+/// for it; an empty command changes nothing.
+const STATION_CMD: &str = "studysphere/station01/cmd";
 static CONNECTED: AtomicBool = AtomicBool::new(false);
 /// Starts and stops listening, like the mic button. Wayland gives no app a global shortcut (and
 /// global-hotkey is X11 only), so there a desktop shortcut runs `studysphere --talk` instead, which
@@ -30,51 +34,15 @@ static LAYER: AtomicBool = AtomicBool::new(false);
 
 struct Mqtt {
     client: Client,
-    own_broker: bool,
 }
 
-/// Starts the built-in broker on every interface; false when the port is taken by another broker.
-fn start_broker() -> bool {
-    // rumqttd only logs a failed bind, so check the port first.
-    if TcpListener::bind((Ipv4Addr::UNSPECIFIED, PORT)).is_err() {
-        return false;
-    }
-    let server = rumqttd::ServerSettings {
-        name: "v4".into(),
-        listen: (Ipv4Addr::UNSPECIFIED, PORT).into(),
-        tls: None,
-        next_connection_delay_ms: 1,
-        // ponytail: anonymous, like the Mosquitto setup in the README; anyone on the same WiFi can
-        // read and command the node. Set `auth` here and MQTT_USER/MQTT_PASS in config.h if that matters.
-        connections: rumqttd::ConnectionSettings {
-            connection_timeout_ms: 60000,
-            max_payload_size: 20480,
-            max_inflight_count: 100,
-            auth: None,
-            external_auth: None,
-            dynamic_filters: true,
-        },
-    };
-    let config = rumqttd::Config {
-        router: rumqttd::RouterConfig {
-            max_connections: 100,
-            max_outgoing_packet_count: 200,
-            max_segment_size: 1 << 20,
-            max_segment_count: 10,
-            ..Default::default()
-        },
-        v4: Some(HashMap::from([("1".into(), server)])),
-        ..Default::default()
-    };
-    let mut broker = rumqttd::Broker::new(config);
-    thread::spawn(move || broker.start());
-    true
-}
-
-/// Connects to the broker on this laptop and forwards every node message to the UI as
-/// "message" events of [topic, payload]. Reconnects by itself.
+/// Connects to the broker and forwards every node message to the UI as "message" events of
+/// [topic, payload]. Reconnects by itself.
 fn connect(app: AppHandle) -> Client {
-    let mut opts = MqttOptions::new(format!("studysphere-desktop-{}", std::process::id()), "127.0.0.1", PORT);
+    // A public broker drops the older of two connections with the same client id.
+    let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.subsec_nanos());
+    let id = format!("studysphere-desktop-{}-{nanos:08x}", std::process::id());
+    let mut opts = MqttOptions::new(id, BROKER, PORT);
     opts.set_keep_alive(Duration::from_secs(30));
     let (client, mut connection) = Client::new(opts, 10);
     let subscriber = client.clone();
@@ -90,7 +58,8 @@ fn connect(app: AppHandle) -> Client {
                 Ok(Event::Incoming(Packet::ConnAck(_))) => {
                     // Topics are TOPIC_ROOT/DEVICE_ID/<kind>: telemetry from firmware/, state and
                     // resp from the station sketch in "alatnya cu/". The page picks what it reads.
-                    let _ = subscriber.try_subscribe("+/+/+", QoS::AtMostOnce);
+                    let _ = subscriber.try_subscribe(TOPICS, QoS::AtMostOnce);
+                    let _ = subscriber.try_publish(STATION_CMD, QoS::AtMostOnce, false, "{}");
                     set_connected(true);
                 }
                 Ok(Event::Incoming(Packet::Publish(p))) => {
@@ -109,23 +78,13 @@ fn connect(app: AppHandle) -> Client {
 
 #[tauri::command]
 fn info(mqtt: State<Mqtt>) -> Value {
-    // This laptop's addresses, for MQTT_HOST on a real ESP32 (it needs the one on its WiFi).
-    let addresses: Vec<Value> = if_addrs::get_if_addrs()
-        .unwrap_or_default()
-        .into_iter()
-        .filter(|i| !i.is_loopback() && i.ip().is_ipv4())
-        .map(|i| json!({ "name": i.name, "ip": i.ip().to_string() }))
-        .collect();
-    // The page asks for this once it listens (again, after a reload). Retained messages (the
-    // station's state) that came in before that were lost, and a broker only sends them for a new
-    // subscription (rumqttd ignores a repeated one), so drop the filter and take it again.
-    let _ = mqtt.client.try_unsubscribe("+/+/+");
-    let _ = mqtt.client.try_subscribe("+/+/+", QoS::AtMostOnce);
+    // The page asks for this once it listens (again, after a reload): the station's state that came
+    // in before that was lost.
+    let _ = mqtt.client.try_publish(STATION_CMD, QoS::AtMostOnce, false, "{}");
     json!({
-        "ownBroker": mqtt.own_broker,
+        "broker": BROKER,
         "connected": CONNECTED.load(Ordering::Relaxed),
         "port": PORT,
-        "addresses": addresses,
         "ai": ai_settings(),
         "shortcut": SHORTCUT_TAKEN.load(Ordering::Relaxed).then_some(SHORTCUT),
     })
@@ -259,7 +218,6 @@ fn watch_pointer_leaving(window: &WebviewWindow) {
 }
 
 fn main() {
-    let own_broker = start_broker();
     let wayland = cfg!(target_os = "linux") && std::env::var_os("WAYLAND_DISPLAY").is_some();
     let mut builder = tauri::Builder::default().plugin(tauri_plugin_single_instance::init(|app, args, _| {
         if args.iter().any(|a| a == "--talk") {
@@ -286,7 +244,7 @@ fn main() {
         })
         .setup(move |app| {
             let client = connect(app.handle().clone());
-            app.manage(Mqtt { client, own_broker });
+            app.manage(Mqtt { client });
             if !wayland {
                 // Another app may hold it already; the mic button and --talk still work then.
                 use tauri_plugin_global_shortcut::GlobalShortcutExt;

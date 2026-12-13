@@ -55,9 +55,11 @@
 const char* WIFI_SSID = "cu";
 const char* WIFI_PASS = "12345678";
 
-const char*    MQTT_HOST = "10.46.210.161";   // IP PC yang menjalankan EMQX
+// Broker publik EMQX: ESP32 dan aplikasi desktop cukup sama-sama punya internet, tanpa IP laptop.
+// Publik berarti siapa pun yang tahu topik studysphere/<DEVICE_ID>/... bisa membaca dan mengirim cmd.
+const char*    MQTT_HOST = "broker.emqx.io";
 const uint16_t MQTT_PORT = 1883;
-const char*    MQTT_USER = "";                // kosongkan jika EMQX tanpa auth
+const char*    MQTT_USER = "";                // broker publik tanpa auth
 const char*    MQTT_PASS = "";
 const char*    DEVICE_ID = "station01";
 

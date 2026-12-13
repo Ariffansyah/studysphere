@@ -1,6 +1,6 @@
 # StudySphere: Smart Study Room (UTS/UAS IoT)
 
-Node IoT berbasis ESP32 untuk ruang belajar pintar. Node membaca suhu, kelembapan, cahaya, kualitas udara dan kehadiran orang, menyalakan lampu belajar secara otomatis, menampilkan status di LCD, dan berkomunikasi dengan aplikasi desktop lewat **MQTT**. Aplikasi desktop (Tauri, Windows dan Linux) ada di `desktop/` dan sekaligus menjadi broker MQTT di laptop, jadi sistemnya berdiri sendiri tanpa internet. LLM lokal dikerjakan terpisah dan memakai kontrak MQTT di bawah.
+Node IoT berbasis ESP32 untuk ruang belajar pintar. Node membaca suhu, kelembapan, cahaya, kualitas udara dan kehadiran orang, menyalakan lampu belajar secara otomatis, menampilkan status di LCD, dan berkomunikasi dengan aplikasi desktop lewat **MQTT**. Aplikasi desktop (Tauri, Windows dan Linux) ada di `desktop/`. Node dan aplikasi desktop bertemu di broker publik EMQX (`broker.emqx.io`), jadi keduanya butuh internet tapi tidak perlu saling tahu IP. LLM lokal dikerjakan terpisah dan memakai kontrak MQTT di bawah.
 
 ## Komponen dan wiring
 
@@ -72,7 +72,7 @@ PCB 2 layer, 102 × 62 mm, tebal 1,6 mm, dengan lubang M3 di keempat sudut. ESP3
 
 ## MQTT
 
-Broker: aplikasi desktop di laptop, port 1883 (lihat [Aplikasi desktop](#aplikasi-desktop)). Semua topik diawali `studysphere/room-01/` (`TOPIC_ROOT` dan `DEVICE_ID` di `firmware/config.h`).
+Broker: broker publik EMQX `broker.emqx.io`, port 1883, tanpa login. Broker ini tidak menyimpan pesan retained, jadi pesan yang ditandai retained di bawah hanya sampai ke yang sedang tersambung. Semua topik diawali `studysphere/room-01/` (`TOPIC_ROOT` dan `DEVICE_ID` di `firmware/config.h`).
 
 | Topik | Arah | Isi |
 |---|---|---|
@@ -126,7 +126,7 @@ Nama lain dikembalikan di `unknown`. Request dan command yang sama juga bisa dik
 
 ## Konfigurasi
 
-Semua pengaturan jaringan ada di `firmware/config.h`: SSID dan password WiFi, host dan port broker, user dan password MQTT, `TOPIC_ROOT` dan `DEVICE_ID`. `MQTT_HOST` otomatis `127.0.0.1` di simulator lokal WireLab (makro `WIRELAB_SIM`). Untuk board asli, isi dengan IP laptop yang ditampilkan aplikasi desktop.
+Semua pengaturan jaringan ada di `firmware/config.h`: SSID dan password WiFi, host dan port broker, user dan password MQTT, `TOPIC_ROOT` dan `DEVICE_ID`. `MQTT_HOST` berisi `broker.emqx.io`, baik untuk board asli maupun simulator lokal WireLab.
 
 ## Aplikasi desktop
 
@@ -142,7 +142,7 @@ Aplikasi di `desktop/` adalah *island*: pulau hitam kecil yang menggantung di te
 | Shortcut keyboard, tombol mic, atau ketik di kolom obrolan | Ngobrol dengan burung hantu: tanya keadaan ruangan atau minta ia mengubah sesuatu (lihat di bawah) |
 | Udara pengap atau ruangan terlalu panas | Burung hantu langsung bicara memberi tahu, lalu mengingatkan lagi tiap 10 menit selama keadaannya belum membaik |
 
-Saat dibuka, aplikasi menjalankan broker MQTT sendiri di port 1883 pada semua interface laptop, jadi tidak perlu Mosquitto atau internet. Kalau port 1883 sudah dipakai broker lain (misalnya Mosquitto), aplikasi memakai broker itu. Aplikasi mengikuti `DEVICE_ID` apa pun yang mengirim telemetry.
+Saat dibuka, aplikasi tersambung ke `broker.emqx.io` dan mendengarkan `studysphere/+/+`. Aplikasi mengikuti `DEVICE_ID` apa pun yang mengirim telemetry, dan mengirim command kosong `{}` ke `studysphere/station01/cmd` supaya stasiun (`alatnya cu/`) mengirim state-nya.
 
 ### Ngobrol dengan burung hantu
 
@@ -194,11 +194,10 @@ npm run tauri build   # installer: .msi dan .exe di Windows, .deb, .rpm dan .App
 
 Installer Windows harus di-build di Windows (Tauri tidak bisa cross-compile dari Linux). Hasilnya ada di `desktop/src-tauri/target/release/bundle/`.
 
-Supaya ESP32 asli bisa tersambung ke laptop:
+Supaya ESP32 asli bisa tersambung ke aplikasi:
 
-- ESP32 dan laptop harus di WiFi yang sama. WiFi kampus sering memblokir koneksi antar perangkat; kalau begitu, pakai hotspot HP atau hotspot laptop.
-- Windows menanyakan izin firewall saat aplikasi pertama kali dibuka. Izinkan untuk jaringan **Private**, lalu pastikan WiFi-nya diset sebagai Private. Di Linux dengan ufw: `sudo ufw allow 1883/tcp`.
-- Broker tidak memakai password, jadi siapa pun di WiFi yang sama bisa membaca dan mengirim command. Untuk presentasi di jaringan bersama, pakai hotspot sendiri.
+- ESP32 dan laptop cukup sama-sama punya internet; tidak harus di WiFi yang sama.
+- Broker-nya publik dan tanpa password: siapa pun yang tahu nama topiknya bisa membaca data dan mengirim command (kipas, servo, LCD).
 
 ## Menjalankan
 
@@ -207,7 +206,7 @@ Supaya ESP32 asli bisa tersambung ke laptop:
 Buka aplikasi desktop, lalu buka folder ini di WireLab dan tekan **Run**. Proyek ini memakai **simulator lokal** WireLab (`"engine": "local"` di `wirelab.json`):
 
 - Firmware di-compile untuk PC dan berjalan di PC, jadi tidak memakai server atau kuota Wokwi.
-- WiFi memakai jaringan PC, dan node tersambung ke broker aplikasi desktop di `127.0.0.1:1883`.
+- WiFi memakai jaringan PC, dan node tersambung ke `broker.emqx.io` lewat internet PC.
 - Sensor diatur dengan mengklik part saat simulasi berjalan: slider cahaya (LDR), CO2 (MQ-135), suhu dan kelembapan (DHT11), serta tombol gerakan (PIR). LED dan LCD ikut menampilkan hasilnya.
 - Syaratnya: compiler C++ (`g++` atau `clang++`) dan arduino-cli.
 
@@ -222,7 +221,7 @@ wokwi-cli --scenario test.scenario.yaml --timeout 60000 .
 
 `alatnya cu/` juga proyek WireLab sendiri: buka folder itu di WireLab (**Open…**), lalu tekan **Run**. Rangkaiannya (`alatnya cu/diagram.json`) sama dengan alat fisiknya. ESP32 memakai DHT11, HC-SR04, servo SG90 dan LCD; UNO memakai MQ-135, modul LDR, LCD dan kipas di D13+D12; keduanya tersambung lewat UART D1→GPIO27 dan GPIO26→D0. Kedua sketch dijalankan apa adanya, tanpa diubah.
 
-- `wirelab.json` menentukan sketch untuk tiap board (`"boards"`) dan mengalihkan `MQTT_HOST` di sketch ESP32 (`192.168.1.10`) ke broker aplikasi desktop di laptop ini (`"hosts"`).
+- `wirelab.json` menentukan sketch untuk tiap board (`"boards"`); sketch ESP32 tersambung ke `broker.emqx.io` lewat internet PC.
 - Saat simulasi berjalan, klik part untuk mengatur jarak HC-SR04, cahaya, MQ-135, serta suhu dan kelembapan. Kipas berputar saat menyala, servo ikut bergerak, dan kedua LCD tampil.
 - Simulasi memakai `DEVICE_ID` yang sama dengan alat fisik (`station01`). Matikan alat fisiknya dulu supaya perintah dari desktop tidak sampai ke dua-duanya.
 - MQ-135 tetap butuh pemanasan 2 menit (`MQ_WARMUP_MS` di sketch UNO), sama seperti di alat fisik.
@@ -233,7 +232,7 @@ wokwi-cli --scenario test.scenario.yaml --timeout 60000 .
    ```sh
    arduino-cli lib install "DHT sensor library" "Adafruit Unified Sensor" "LiquidCrystal I2C" PubSubClient ArduinoJson
    ```
-2. Isi WiFi kamu dan `MQTT_HOST` (IP laptop, ditampilkan aplikasi desktop) di `firmware/config.h`, dan aktifkan `#define REAL_BOARD` di file yang sama (rangkaian PCB di `hardware/`).
+2. Isi WiFi kamu di `firmware/config.h`, dan aktifkan `#define REAL_BOARD` di file yang sama (rangkaian PCB di `hardware/`).
 3. Compile, upload, lalu lihat serial monitor (ganti `/dev/ttyUSB0` sesuai port ESP32):
    ```sh
    arduino-cli compile --fqbn esp32:esp32:esp32 firmware
@@ -244,19 +243,19 @@ wokwi-cli --scenario test.scenario.yaml --timeout 60000 .
 
 ## Mengetes MQTT tanpa aplikasi desktop
 
-Selama aplikasi desktop terbuka, broker-nya bisa dipakai alat lain. Pakai [MQTT Explorer](https://mqtt-explorer.com/) (GUI), atau `mosquitto_sub` / `mosquitto_pub` dari paket mosquitto:
+Broker-nya bisa dipakai alat lain, dengan atau tanpa aplikasi desktop. Pakai [MQTT Explorer](https://mqtt-explorer.com/) (GUI), atau `mosquitto_sub` / `mosquitto_pub` dari paket mosquitto:
 
 ```sh
 # lihat semua pesan dari node
-mosquitto_sub -h localhost -t 'studysphere/room-01/#' -v
+mosquitto_sub -h broker.emqx.io -t 'studysphere/room-01/#' -v
 
 # minta data seperti yang akan dilakukan LLM
-mosquitto_pub -h localhost -t studysphere/room-01/request \
+mosquitto_pub -h broker.emqx.io -t studysphere/room-01/request \
   -m '{"task":"comfort_check","required_information":["temperature","humidity","co2"]}'
 
 # atur lampu dan LCD
-mosquitto_pub -h localhost -t studysphere/room-01/command -m '{"lamp":"on"}'
-mosquitto_pub -h localhost -t studysphere/room-01/command -m '{"lcd":"Waktunya istirahat"}'
+mosquitto_pub -h broker.emqx.io -t studysphere/room-01/command -m '{"lamp":"on"}'
+mosquitto_pub -h broker.emqx.io -t studysphere/room-01/command -m '{"lcd":"Waktunya istirahat"}'
 ```
 
 ## Struktur folder
@@ -264,7 +263,7 @@ mosquitto_pub -h localhost -t studysphere/room-01/command -m '{"lcd":"Waktunya i
 ```text
 firmware/firmware.ino   program ESP32
 firmware/config.h       WiFi, broker MQTT, topik
-desktop/                aplikasi desktop dan broker MQTT (Tauri)
+desktop/                aplikasi desktop (Tauri)
 desktop/screenshots/    screenshot UI desktop
 alatnya cu/             stasiun ESP32 + UNO, dengan proyek WireLab-nya
 hardware/               skematik, PCB dan library KiCad 10

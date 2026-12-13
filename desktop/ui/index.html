@@ -258,8 +258,8 @@
 
       <div class="card" id="setup">
         <ol>
-          <li><strong>WireLab:</strong> open the utsuas project and press Run. In the simulator, <code>config.h</code> already points the node at <code>127.0.0.1</code>.</li>
-          <li><strong>Real ESP32:</strong> on the same WiFi as this laptop, set <code>MQTT_HOST</code> in <code>config.h</code> to this laptop's address there, then upload.</li>
+          <li><strong>WireLab:</strong> open the utsuas project and press Run.</li>
+          <li><strong>Real ESP32:</strong> power it on a WiFi with internet. It finds this app through the same broker, so no IP address is needed.</li>
         </ol>
         <p class="hint" id="addresses"></p>
       </div>
@@ -360,7 +360,7 @@
   let fan = null, vent = null;  // as the station last reported them
   let fanMode = 'auto', fanSent = null, fanSentAt = 0;
   let lastPresent = 0, sessionStart = 0;
-  let info = { connected: false, ownBroker: true, addresses: [], port: 1883, ai: { groqKeys: [], llmUrl: GROQ } };
+  let info = { connected: false, broker: 'broker.emqx.io', port: 1883, ai: { groqKeys: [], llmUrl: GROQ } };
   let talk = null;    // 'listening', 'thinking' or 'speaking'
   let said = null;    // the owl's last reply: { text, face, until }
   let history = [];   // the conversation, for the chat model
@@ -518,10 +518,9 @@
   }
 
   function brokerText() {
-    const where = info.ownBroker ? 'built in to this app' : 'already running on this laptop';
     return info.connected
-      ? `MQTT broker on port ${info.port}, ${where}.`
-      : `Can't reach the MQTT broker on port ${info.port} (${where}). Close other programs using that port, or restart the app.`;
+      ? `Connected to the EMQX broker ${info.broker}.`
+      : `Can't reach the EMQX broker ${info.broker}. Check this laptop's internet connection.`;
   }
 
   const online = () => lastSeen > 0 && Date.now() - lastSeen <= SILENT_MS;
@@ -537,9 +536,8 @@
     $('compact-text').classList.toggle('warn', !reply && !!m.warn);
     const fanText = station && fan != null ? ` · fan ${fan ? 'on' : 'off'}` : '';
     setText('status', seen ? `${room} · ${silent ? 'offline' : 'online'}${fanText}` : brokerText());
-    const ips = info.addresses.map((a) => `${a.ip} (${a.name})`).join(', ');
-    setText('addresses', ips ? `This laptop: ${ips}.` : 'This laptop has no network address right now.');
-    setText('broker', brokerText() + (ips ? ` This laptop: ${ips}.` : ''));
+    setText('addresses', brokerText());
+    setText('broker', brokerText());
     $('setup').hidden = seen;
     $('room').hidden = !seen;
     $('room').classList.toggle('stale', silent);
@@ -611,8 +609,8 @@
     send({ fan: want }).catch(() => {});
   }
 
-  // firmware/ sends telemetry on its own. The station sketch ("alatnya cu/") keeps a retained
-  // state and answers requests on resp (stream when streaming is on), so it gets asked.
+  // firmware/ sends telemetry on its own. The station sketch ("alatnya cu/") publishes its state
+  // (the app asks for it) and answers requests on resp (stream when streaming is on), so it gets asked.
   function onMessage(topic, json) {
     const kind = topic.slice(topic.lastIndexOf('/') + 1);
     if (kind === 'state' && !station) {
